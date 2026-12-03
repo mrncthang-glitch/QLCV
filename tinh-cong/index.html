@@ -38,7 +38,13 @@ h1{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:4px 0 12px;text-wrap:
 .dim,.dimin{position:absolute;pointer-events:auto;height:32px;border-radius:16px;font:600 15px Barlow,sans-serif;white-space:nowrap}
 .dim{border:1.5px solid var(--acc);background:var(--card);color:var(--acc2);padding:0 10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .dim b{color:var(--ink)}
-.dimin{width:96px;border:2px solid var(--acc);background:var(--card);color:var(--ink);font-size:16px;text-align:center;padding:0 6px;margin:0;min-height:0;z-index:2}
+.dimed{position:absolute;pointer-events:auto;z-index:3;width:170px;padding:8px 10px 10px;border:2px solid var(--acc);border-radius:14px;background:var(--card);box-shadow:0 8px 24px rgba(0,0,0,.35);transform:translate(-50%,-50%);animation:pop .18s ease-out}
+.dimed span{display:block;font:600 14px Barlow,sans-serif;color:var(--acc2);margin-bottom:4px}
+.dimed input{margin:0;min-height:52px;font-size:30px;text-align:center;padding:4px 6px}
+.dimed input:focus{outline:none;border-color:transparent}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}input[type=number]{-moz-appearance:textfield}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(.55);opacity:.4}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dimed{animation:none}}
 .am{transform:translate(-50%,-50%)}.ae{transform:translate(-100%,-50%)}.as{transform:translate(0,-50%)}
 .hint{margin:8px 2px 0;color:var(--mute);font-size:14px}
 .res .big{font:700 clamp(40px,11vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--acc2);white-space:nowrap}
@@ -224,10 +230,16 @@ function draw(){
 ov.addEventListener("click",e=>{
   const btn=e.target.closest(".dim");if(!btn||editing)return;
   const k=btn.dataset.k;editing=true;
+  /* Ô nhập phóng to ở giữa vị trí số vừa chạm, không tràn ra ngoài hình */
+  const fr=$("fig").getBoundingClientRect(),br=btn.getBoundingClientRect();
+  const BW=170,BH=92,FW=ov.clientWidth,FH=ov.clientHeight;
+  const cx=Math.min(Math.max(br.left+br.width/2-fr.left,BW/2+6),FW-BW/2-6);
+  const cy=Math.min(Math.max(br.top+br.height/2-fr.top,BH/2+6),FH-BH/2-6);
+  const box=document.createElement("div");box.className="dimed";box.style.left=cx+"px";box.style.top=cy+"px";
+  box.innerHTML=`<span>${esc(LBL[k])} (mm)</span>`;
   const inp=document.createElement("input");
-  inp.type="number";inp.inputMode="decimal";inp.className="dimin "+[...btn.classList].find(c=>/^a[mse]$/.test(c));
-  inp.style.left=btn.style.left;inp.style.top=btn.style.top;inp.setAttribute("aria-label",LBL[k]);
-  btn.replaceWith(inp);inp.value=vals[type][k];inp.focus();
+  inp.type="number";inp.inputMode="decimal";inp.setAttribute("aria-label",LBL[k]);
+  box.appendChild(inp);btn.replaceWith(box);inp.value=vals[type][k];inp.focus();
   let done=false;
   const finish=()=>{if(done)return;done=true;
     const x=parseFloat(inp.value);
