@@ -123,20 +123,20 @@ tfoot td{font-weight:700;border-bottom:0}
   </div>
 </div>
 
-<p class="note">Kích thước nhập theo mm. B, H, D là kích thước lòng trong; d là chiều dày thành; CF là cạnh vát góc trong (vát 45°, mỗi góc trừ CF²/2). Hộp đôi tính 2 khoang, mỗi khoang 4 góc vát. Cống tròn tính ống trơn, chưa tính phần miệng bát / âm dương ở đầu đốt. Dữ liệu chỉ lưu trên máy này.</p>
+<p class="note">Kích thước nhập theo mm. B, H, D là kích thước lòng trong; d là chiều dày thành; CF là cạnh vát góc trong (vát 45°, mỗi góc trừ CF²/2). Vai cống hộp ở 2 bên thành ngoài, tính từ đỉnh xuống: H1 đoạn chưa có vai, H2 đoạn vai thẳng rộng R, H3 đoạn vai vát về 0; vai = 0 là cống hộp thường. Hộp đôi tính 2 khoang, mỗi khoang 4 góc vát. Cống tròn tính ống trơn, chưa tính phần miệng bát / âm dương ở đầu đốt. Dữ liệu chỉ lưu trên máy này.</p>
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
 {
 const DEF={
-  don:{B:1000,H:1000,d:120,CF:150,L:1200},
-  doi:{B:1000,H:1000,d:120,dg:120,CF:150,L:1200},
+  don:{B:1000,H:1000,d:120,CF:150,L:1200,H1:0,H2:0,H3:0,R:0},
+  doi:{B:1000,H:1000,d:120,dg:120,CF:150,L:1200,H1:0,H2:0,H3:0,R:0},
   tron:{D:1000,d:100,L:2500}
 };
 const FIELDS={
-  don:[["B","B – rộng lòng","mm"],["H","H – cao lòng","mm"],["d","d – dày thành","mm"],["CF","CF – vát góc","mm"],["L","L – dài đốt","mm"]],
-  doi:[["B","B – rộng 1 khoang","mm"],["H","H – cao lòng","mm"],["d","d – dày thành ngoài","mm"],["dg","Dày vách giữa","mm"],["CF","CF – vát góc","mm"],["L","L – dài đốt","mm"]],
+  don:[["B","B – rộng lòng","mm"],["H","H – cao lòng","mm"],["d","d – dày thành","mm"],["CF","CF – vát góc","mm"],["L","L – dài đốt","mm"],["H1","H1","mm"],["H2","H2","mm"],["H3","H3","mm"],["R","R","mm"]],
+  doi:[["B","B – rộng 1 khoang","mm"],["H","H – cao lòng","mm"],["d","d – dày thành ngoài","mm"],["dg","Dày vách giữa","mm"],["CF","CF – vát góc","mm"],["L","L – dài đốt","mm"],["H1","H1","mm"],["H2","H2","mm"],["H3","H3","mm"],["R","R","mm"]],
   tron:[["D","D – đường kính trong","mm"],["d","d – dày thành","mm"],["L","L – dài đốt","mm"]]
 };
 const NAME={don:"Hộp đơn",doi:"Hộp đôi",tron:"Tròn"};
@@ -157,9 +157,9 @@ function renderInputs(){
 
 function compute(t,v){
   const err=[];
-  for(const [k] of FIELDS[t]) if(!(v[k]>=0)||(k!=="CF"&&!(v[k]>0))) err.push("Nhập đủ các kích thước (> 0).");
+  for(const [k] of FIELDS[t]) if(!(v[k]>=0)||(!["CF","H1","H2","H3","R"].includes(k)&&!(v[k]>0))) err.push("Nhập đủ các kích thước (> 0).");
   if(err.length) return {err:err[0]};
-  let A,Wo,Ho,label;
+  let A,Wo,Ho,label,vai=0;
   if(t==="tron"){
     Wo=Ho=v.D+2*v.d;
     A=Math.PI/4*(Wo*Wo-v.D*v.D);
@@ -170,10 +170,13 @@ function compute(t,v){
     Ho=v.H+2*v.d;
     if(t==="don"){Wo=v.B+2*v.d;A=Wo*Ho-cell}
     else{Wo=2*v.B+2*v.d+v.dg;A=Wo*Ho-2*cell}
-    label=`${t==="doi"?"2×":""}${v.B}×${v.H}×${v.d}${t==="doi"&&v.dg!==v.d?"/"+v.dg:""} CF${v.CF} L${v.L}`;
+    /* Vai 2 bên thành ngoài: từ đỉnh xuống H1 chưa có vai, H2 đoạn vai thẳng rộng R, H3 đoạn vát về 0 */
+    if(v.H1+v.H2+v.H3>Ho) return {err:"Vai quá dài: H1 + H2 + H3 phải ≤ chiều cao ngoài ("+Ho+" mm)."};
+    vai=2*(v.R*v.H2+v.R*v.H3/2);A+=vai;
+    label=`${t==="doi"?"2×":""}${v.B}×${v.H}×${v.d}${t==="doi"&&v.dg!==v.d?"/"+v.dg:""} CF${v.CF} L${v.L}${vai>0?` vai ${v.H1}/${v.H2}/${v.H3} R${v.R}`:""}`;
   }
   const S=A/1e6, V=A*v.L/1e9;
-  return {S,V,Wo,Ho,label};
+  return {S,V,Wo,Ho,label,vai,Wv:Wo+(vai>0?2*v.R:0)};
 }
 
 function calc(){
@@ -184,6 +187,7 @@ function calc(){
   $("vOne").textContent=fmt(r.V,3);$("wOne").textContent=fmt(r.V*rho,2);
   const rows=[
     ["Kích thước ngoài",(type==="tron"?"Ø"+fmt(r.Wo,0):fmt(r.Wo,0)+" × "+fmt(r.Ho,0))+" mm"],
+    ...(r.vai>0?[["Rộng cả vai",fmt(r.Wv,0)+" mm"],["Bê tông 2 vai",fmt(r.vai*v.L/1e9,3)+" m³"]]:[]),
     ["Diện tích tiết diện BT",fmt(r.S,4)+" m²"],
     [`Tổng thể tích (${q} đốt)`,fmt(r.V*q,3)+" m³",1],
     [`Tổng trọng lượng (${q} đốt)`,fmt(r.V*q*rho,2)+" tấn",1]
@@ -193,12 +197,12 @@ function calc(){
 }
 
 const s=$("svg"),ov=$("ov");let editing=false;
-const LBL={B:"B",H:"H",d:"d",CF:"CF",L:"L",dg:"Vách",D:"D"};
+const LBL={B:"B",H:"H",d:"d",CF:"CF",L:"L",dg:"Vách",D:"D",H1:"H1",H2:"H2",H3:"H3",R:"R vai"};
 function draw(){
   const W=s.clientWidth,H=s.clientHeight;if(!W||!H||editing)return;
   const v=vals[type],r=compute(type,v);
   if(r.err){s.innerHTML="";ov.innerHTML="";return}
-  const px=78,py=46,sc=Math.min((W-2*px)/r.Wo,(H-2*py)/r.Ho);
+  const px=type==="tron"?78:88,py=46,sc=Math.min((W-2*px)/r.Wv,(H-2*py)/r.Ho);
   const ox=(W-r.Wo*sc)/2,oy=(H-r.Ho*sc)/2,ow=r.Wo*sc,oh=r.Ho*sc;
   const cs=getComputedStyle(document.documentElement);
   const con=cs.getPropertyValue("--con"),edge=cs.getPropertyValue("--conEdge"),ink=cs.getPropertyValue("--ink"),acc="#e8551c",bg=cs.getPropertyValue("--card");
@@ -211,6 +215,8 @@ function draw(){
     var outT="Ngoài Ø"+fmt(r.Wo,0);
     P.push(["D",cx,cy-18,"m"],["d",cx+R+6,cy,"s"]);
   }else{
+    if(r.vai>0){const R=v.R*sc,a=oy+v.H1*sc,b2=a+v.H2*sc,c2=b2+v.H3*sc;
+      [[ox,-1],[ox+ow,1]].forEach(([x,k])=>{g+=`<polygon points="${x},${a} ${x+k*R},${a} ${x+k*R},${b2} ${x},${c2}" fill="${con}" stroke="${edge}" stroke-width="1.5"/>`});}
     g+=`<rect x="${ox}" y="${oy}" width="${ow}" height="${oh}" fill="${con}" stroke="${edge}" stroke-width="1.5"/>`;
     const b=v.B*sc,h=v.H*sc,c=v.CF*sc,d=v.d*sc,dg=type==="doi"?v.dg*sc:0,cells=type==="doi"?[ox+d,ox+d+b+dg]:[ox+d];
     cells.forEach(x=>{const y=oy+d;
@@ -219,8 +225,8 @@ function draw(){
     const x0=cells[0],y0=oy+d,mx=x0+b/2,my=y0+h/2;
     var outT="Ngoài "+fmt(r.Wo,0)+" × "+fmt(r.Ho,0);
     if(h>=110) P.push(["B",mx,my-20,"m"],["H",mx,my+20,"m"]);else P.push(["B",mx,oy-20,"m"],["H",mx,my,"m"]);
-    P.push(["d",ox-6,oy+oh/2,"e"]);
-    if(h>150) P.push(["CF",mx,y0+h-6-13,"m"]);else P.push(["CF",ox+ow+6,oy+oh/2,"s"]);
+    if(h>150) P.push(["d",8,H/2,"s"],["CF",mx,y0+h-6-13,"m"]);else P.push(["d",8,H/2-20,"s"],["CF",8,H/2+20,"s"]);
+    P.push(["R",W-8,24,"e"],["H1",W-8,62,"e"],["H2",W-8,100,"e"],["H3",W-8,138,"e"]);
     if(type==="doi") P.push(["dg",ox+d+b+dg/2,oy+oh+20,"m"]);
   }
   g+=`<text x="10" y="${H-10}" font-size="13" fill="${ink}" opacity=".6" font-family="Barlow,sans-serif">${esc(outT)}</text>`;
