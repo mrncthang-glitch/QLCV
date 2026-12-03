@@ -91,10 +91,9 @@ tfoot td{font-weight:700;border-bottom:0}
 </div>
 
 <div class="panel" style="margin-top:14px">
-  <div class="grid" id="inputs"></div>
-  <div class="grid">
+  <div class="grid" style="margin-top:0">
     <label><span>Số lượng</span> (đốt)<input id="qty" type="number" inputmode="numeric" min="1" step="1" value="1"></label>
-    <label><span>Khối lượng riêng</span> (tấn/m³)<input id="rho" type="number" inputmode="decimal" step="0.01" value="2.5"></label>
+    <label><span>KL riêng</span> (tấn/m³)<input id="rho" type="number" inputmode="decimal" step="0.01" value="2.5"></label>
   </div>
   <div class="btns">
     <button class="btn pri" id="add">+ Thêm vào danh sách</button>
@@ -144,8 +143,6 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 
 function renderInputs(){
   document.querySelectorAll(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===type));
-  $("inputs").innerHTML=FIELDS[type].map(([k,l,u])=>`<label><span>${l}</span> (${u})<input type="number" inputmode="decimal" min="0" step="any" id="f_${k}" value="${vals[type][k]}"></label>`).join("");
-  FIELDS[type].forEach(([k])=>$("f_"+k).addEventListener("input",e=>{if(e.target.value==="")return;vals[type][k]=parseFloat(e.target.value);store.set("cong_vals",vals);calc()}));
   calc();
 }
 
