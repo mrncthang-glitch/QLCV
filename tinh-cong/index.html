@@ -33,7 +33,14 @@ h1{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:4px 0 12px;text-wrap:
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .top{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin-top:14px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
-.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#ov{position:absolute;inset:0;pointer-events:none}
+.dim,.dimin{position:absolute;pointer-events:auto;height:32px;border-radius:16px;font:600 15px Barlow,sans-serif;white-space:nowrap}
+.dim{border:1.5px solid var(--acc);background:var(--card);color:var(--acc2);padding:0 10px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.dim b{color:var(--ink)}
+.dimin{width:96px;border:2px solid var(--acc);background:var(--card);color:var(--ink);font-size:16px;text-align:center;padding:0 6px;margin:0;min-height:0;z-index:2}
+.am{transform:translate(-50%,-50%)}.ae{transform:translate(-100%,-50%)}.as{transform:translate(0,-50%)}
+.hint{margin:8px 2px 0;color:var(--mute);font-size:14px}
 .res .big{font:700 clamp(40px,11vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--acc2);white-space:nowrap}
 .res .unit{font-size:22px;color:var(--mute);margin-left:4px}
 .res .lbl{color:var(--mute);font-size:14px}
@@ -60,7 +67,7 @@ tfoot td{font-weight:700;border-bottom:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
-@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}.fig{min-height:220px}h1{font-size:28px}}
+@media(max-width:640px){.top{grid-template-columns:minmax(0,1fr)}.fig{min-height:290px}h1{font-size:28px}}
 </style>
 </head>
 <body>
@@ -71,9 +78,10 @@ tfoot td{font-weight:700;border-bottom:0}
   <button role="tab" data-t="doi">Hộp đôi</button>
   <button role="tab" data-t="tron">Cống tròn</button>
 </div>
+<p class="hint">Chạm vào số màu cam trên hình để nhập trực tiếp.</p>
 
 <div class="top">
-  <div class="panel fig" id="fig"><svg id="svg" aria-label="Mặt cắt cống"></svg></div>
+  <div class="panel fig" id="fig"><svg id="svg" aria-label="Mặt cắt cống"></svg><div id="ov"></div></div>
   <div class="panel res">
     <div class="lbl">Thể tích bê tông 1 đốt</div>
     <div><span class="big" id="vOne">0</span><span class="unit">m³</span></div>
@@ -179,37 +187,58 @@ function calc(){
   draw();
 }
 
-const s=$("svg");
+const s=$("svg"),ov=$("ov");let editing=false;
+const LBL={B:"B",H:"H",d:"d",CF:"CF",L:"L",dg:"Vách",D:"D"};
 function draw(){
-  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H||editing)return;
   const v=vals[type],r=compute(type,v);
-  if(r.err){s.innerHTML="";return}
-  const pad=34,sc=Math.min((W-2*pad)/r.Wo,(H-2*pad)/r.Ho);
+  if(r.err){s.innerHTML="";ov.innerHTML="";return}
+  const px=78,py=46,sc=Math.min((W-2*px)/r.Wo,(H-2*py)/r.Ho);
   const ox=(W-r.Wo*sc)/2,oy=(H-r.Ho*sc)/2,ow=r.Wo*sc,oh=r.Ho*sc;
   const cs=getComputedStyle(document.documentElement);
   const con=cs.getPropertyValue("--con"),edge=cs.getPropertyValue("--conEdge"),ink=cs.getPropertyValue("--ink"),acc="#e8551c",bg=cs.getPropertyValue("--card");
   const T=(x,y,t,a="middle")=>`<text x="${x}" y="${y}" text-anchor="${a}" font-size="13" font-weight="600" fill="${acc}" font-family="Barlow,sans-serif">${esc(t)}</text>`;
-  let g="";
+  let g="";const P=[];/* P: các số bấm sửa được [khoá, x, y, neo] */
   if(type==="tron"){
     const cx=W/2,cy=H/2,R=ow/2,ri=v.D/2*sc;
     g+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${con}" stroke="${edge}" stroke-width="1.5"/><circle cx="${cx}" cy="${cy}" r="${ri}" fill="${bg}" stroke="${edge}" stroke-width="1.5"/>`;
-    g+=`<line x1="${cx-ri}" y1="${cy}" x2="${cx+ri}" y2="${cy}" stroke="${acc}" stroke-dasharray="4 3"/>`+T(cx,cy-6,"D "+v.D);
-    g+=T(cx+ri+(R-ri)/2,cy+ (ri>40?-ri*0.15:20),"d "+v.d);
+    g+=`<line x1="${cx-ri}" y1="${cy}" x2="${cx+ri}" y2="${cy}" stroke="${acc}" stroke-dasharray="4 3"/>`;
+    var outT="Ngoài Ø"+fmt(r.Wo,0);
+    P.push(["D",cx,cy-18,"m"],["d",cx+R+6,cy,"s"]);
   }else{
     g+=`<rect x="${ox}" y="${oy}" width="${ow}" height="${oh}" fill="${con}" stroke="${edge}" stroke-width="1.5"/>`;
-    const b=v.B*sc,h=v.H*sc,c=v.CF*sc,d=v.d*sc,cells=type==="doi"?[ox+d,ox+d+b+v.dg*sc]:[ox+d];
+    const b=v.B*sc,h=v.H*sc,c=v.CF*sc,d=v.d*sc,dg=type==="doi"?v.dg*sc:0,cells=type==="doi"?[ox+d,ox+d+b+dg]:[ox+d];
     cells.forEach(x=>{const y=oy+d;
       g+=`<polygon points="${x+c},${y} ${x+b-c},${y} ${x+b},${y+c} ${x+b},${y+h-c} ${x+b-c},${y+h} ${x+c},${y+h} ${x},${y+h-c} ${x},${y+c}" fill="${bg}" stroke="${edge}" stroke-width="1.5"/>`;
     });
-    const x0=cells[0],y0=oy+d;
-    g+=T(x0+b/2,y0+h/2-4,"B "+v.B)+T(x0+b/2,y0+h/2+14,"H "+v.H);
-    g+=T(ox+ow/2,oy-10,"Ngoài "+fmt(r.Wo,0));
-    g+=T(ox-6,oy+oh/2,"d "+v.d,"end");
-    if(v.CF>0&&c>6) g+=T(x0+c+4,y0+c+14,"CF "+v.CF,"start");
+    const x0=cells[0],y0=oy+d,mx=x0+b/2,my=y0+h/2;
+    var outT="Ngoài "+fmt(r.Wo,0)+" × "+fmt(r.Ho,0);
+    if(h>=110) P.push(["B",mx,my-20,"m"],["H",mx,my+20,"m"]);else P.push(["B",mx,oy-20,"m"],["H",mx,my,"m"]);
+    P.push(["d",ox-6,oy+oh/2,"e"]);
+    if(h>150) P.push(["CF",mx,y0+h-6-13,"m"]);else P.push(["CF",ox+ow+6,oy+oh/2,"s"]);
+    if(type==="doi") P.push(["dg",ox+d+b+dg/2,oy+oh+20,"m"]);
   }
-  g+=`<text x="${W-10}" y="${H-10}" text-anchor="end" font-size="13" fill="${ink}" opacity=".6" font-family="Barlow,sans-serif">${NAME[type]} · L ${esc(v.L)} mm</text>`;
+  g+=`<text x="10" y="${H-10}" font-size="13" fill="${ink}" opacity=".6" font-family="Barlow,sans-serif">${esc(outT)}</text>`;
+  P.push(["L",W-8,H-18,"e"]);
   s.innerHTML=g;
+  ov.innerHTML=P.map(([k,x,y,a])=>`<button class="dim a${a}" data-k="${k}" style="left:${x}px;top:${y}px">${LBL[k]} <b>${esc(vals[type][k])}</b></button>`).join("");
 }
+/* Chạm vào số trên hình -> ô nhập hiện tại chỗ, gõ số mới, Xong/Enter hoặc chạm ra ngoài để lưu */
+ov.addEventListener("click",e=>{
+  const btn=e.target.closest(".dim");if(!btn||editing)return;
+  const k=btn.dataset.k;editing=true;
+  const inp=document.createElement("input");
+  inp.type="number";inp.inputMode="decimal";inp.className="dimin "+[...btn.classList].find(c=>/^a[mse]$/.test(c));
+  inp.style.left=btn.style.left;inp.style.top=btn.style.top;inp.setAttribute("aria-label",LBL[k]);
+  btn.replaceWith(inp);inp.value=vals[type][k];inp.focus();
+  let done=false;
+  const finish=()=>{if(done)return;done=true;
+    const x=parseFloat(inp.value);
+    if(inp.value!==""&&x>=0){vals[type][k]=x;store.set("cong_vals",vals);const f=$("f_"+k);if(f)f.value=x}
+    editing=false;calc()};
+  inp.addEventListener("keydown",ev=>{if(ev.key==="Enter"){ev.preventDefault();inp.blur()}else if(ev.key==="Escape"){inp.value="";inp.blur()}});
+  inp.addEventListener("blur",finish);
+});
 const ro=new ResizeObserver(draw);ro.observe(s);
 
 function renderList(){
