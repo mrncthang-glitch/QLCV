@@ -1,5 +1,5 @@
 // Lưu app vào máy để chạy khi không có mạng. Đổi VER mỗi lần cập nhật app.
-const VER = "tinh-cong-v4";
+const VER = "tinh-cong-v5";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-180.png"];
 
 self.addEventListener("install", e => {

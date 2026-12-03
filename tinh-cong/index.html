@@ -47,7 +47,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 @media(prefers-reduced-motion:reduce){.dimed{animation:none}}
 .am{transform:translate(-50%,-50%)}.ae{transform:translate(-100%,-50%)}.as{transform:translate(0,-50%)}
 .hint{margin:8px 2px 0;color:var(--mute);font-size:14px}
-.res .big{font:700 clamp(40px,11vw,60px)/1 "Barlow Condensed",sans-serif;color:var(--acc2);white-space:nowrap}
+.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:8px 16px;flex-wrap:wrap}.hero .r{text-align:right}.res .big.w{color:var(--ink)}
+.res .big{font:700 clamp(34px,9.5vw,56px)/1 "Barlow Condensed",sans-serif;color:var(--acc2);white-space:nowrap}
 .res .unit{font-size:22px;color:var(--mute);margin-left:4px}
 .res .lbl{color:var(--mute);font-size:14px}
 .kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin-top:12px;font-size:15px;border-top:1px solid var(--line);padding-top:10px}
@@ -89,8 +90,10 @@ tfoot td{font-weight:700;border-bottom:0}
 <div class="top">
   <div class="panel fig" id="fig"><svg id="svg" aria-label="Mặt cắt cống"></svg><div id="ov"></div></div>
   <div class="panel res">
-    <div class="lbl">Thể tích bê tông 1 đốt</div>
-    <div><span class="big" id="vOne">0</span><span class="unit">m³</span></div>
+    <div class="hero">
+      <div><div class="lbl">Thể tích 1 đốt</div><div><span class="big" id="vOne">0</span><span class="unit">m³</span></div></div>
+      <div class="r"><div class="lbl">Trọng lượng 1 đốt</div><div><span class="big w" id="wOne">0</span><span class="unit">tấn</span></div></div>
+    </div>
     <div class="kv" id="kv"></div>
     <div class="err" id="err"></div>
   </div>
@@ -177,12 +180,11 @@ function calc(){
   const v=vals[type],r=compute(type,v);
   const q=Math.max(1,Math.round(num($("qty"))||1)),rho=num($("rho"))||0;
   $("err").textContent=r.err||"";
-  if(r.err){$("vOne").textContent="–";$("kv").innerHTML="";draw();return}
-  $("vOne").textContent=fmt(r.V,3);
+  if(r.err){$("vOne").textContent="–";$("wOne").textContent="–";$("kv").innerHTML="";draw();return}
+  $("vOne").textContent=fmt(r.V,3);$("wOne").textContent=fmt(r.V*rho,2);
   const rows=[
     ["Kích thước ngoài",(type==="tron"?"Ø"+fmt(r.Wo,0):fmt(r.Wo,0)+" × "+fmt(r.Ho,0))+" mm"],
     ["Diện tích tiết diện BT",fmt(r.S,4)+" m²"],
-    ["Trọng lượng 1 đốt",fmt(r.V*rho,3)+" tấn"],
     [`Tổng thể tích (${q} đốt)`,fmt(r.V*q,3)+" m³",1],
     [`Tổng trọng lượng (${q} đốt)`,fmt(r.V*q*rho,2)+" tấn",1]
   ];
